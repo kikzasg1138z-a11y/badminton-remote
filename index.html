@@ -78,8 +78,8 @@ input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--t
 <div id="login" class="hide">
   <div class="card">
     <div class="big">🏸 รีโมตจองแบด</div>
-    <div class="mut">ล็อกอินด้วยบัญชีเดียวกับเว็บจองแบด (Supabase)</div>
-    <label>อีเมล</label><input id="lEmail" type="email" autocomplete="username">
+    <div class="mut">ใส่ชื่อผู้ใช้และรหัสผ่านของรีโมต</div>
+    <label>ชื่อผู้ใช้</label><input id="lEmail" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
     <label>รหัสผ่าน</label><input id="lPw" type="password" autocomplete="current-password">
     <div class="row" style="margin-top:14px"><button class="btn" id="bLogin">เข้าสู่ระบบ</button></div>
     <div class="mut" id="lErr" style="color:var(--err);margin-top:8px"></div>
@@ -228,8 +228,9 @@ async function boot(){
 }
 $("bLogin").onclick=async()=>{
   $("lErr").textContent="";
-  const {error}=await sb.auth.signInWithPassword({email:$("lEmail").value.trim(),password:$("lPw").value});
-  if(error) return $("lErr").textContent="เข้าไม่ได้: "+error.message;
+  let u=$("lEmail").value.trim(); if(u&&!u.includes("@")) u=u.toLowerCase()+"@badminton.local";
+  const {error}=await sb.auth.signInWithPassword({email:u,password:$("lPw").value});
+  if(error) return $("lErr").textContent=/invalid/i.test(error.message)?"ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก":"เข้าไม่ได้: "+error.message;
   boot();
 };
 $("bOut").onclick=async()=>{await sb.auth.signOut();location.reload()};
@@ -278,7 +279,7 @@ function render(){
   let h=""; for(let k=0;k<14;k++){const d=Date.now()+k*864e5,y=ymd(d),x=bkk(d);
     h+=`<button class="chip day ${skips.includes(y)?'skip':''}" data-d="${y}">${k?DOW[x.getDay()]:"วันนี้"}<small>${x.getDate()}/${x.getMonth()+1}${skips.includes(y)?" งด":""}</small></button>`}
   $("days").innerHTML=h;
-  $("ctlBy").textContent=ctl?`แก้ล่าสุดโดย ${ctl.updated_by==="phone"?"มือถือเพื่อน":ctl.updated_by} · ${fmt(new Date(ctl.updated_at).getTime())}`:"";
+  $("ctlBy").textContent=ctl?`แก้ล่าสุดโดย ${ctl.updated_by==="phone"?"มือถือเพื่อน":String(ctl.updated_by).replace("@badminton.local","")} · ${fmt(new Date(ctl.updated_at).getTime())}`:"";
   $("tEn").classList.toggle("on",en);
 
   // คำสั่งค้าง
@@ -318,7 +319,7 @@ $("tEn").onclick=()=>{const en=!(ctl?ctl.enabled:true); const cfg=ctl?.config?{.
   if(!en&&!confirm("ปิดจองอัตโนมัติ? มือถือเพื่อนจะไม่จองเลยจนกว่าจะเปิด")) return;
   setControl(cfg?{enabled:en,config:cfg}:{enabled:en},en?"เปิดจองอัตโนมัติแล้ว":"ปิดจองอัตโนมัติแล้ว")};
 async function command(cmd,msg){
-  const {error}=await sb.from("phone_commands").insert({device_id:DEVICE,cmd,created_by:(await sb.auth.getUser()).data.user?.email||"web"});
+  const {error}=await sb.from("phone_commands").insert({device_id:DEVICE,cmd,created_by:((await sb.auth.getUser()).data.user?.email||"web").replace("@badminton.local","")});
   if(error) return toast("สั่งไม่สำเร็จ: "+error.message);
   toast(msg); refresh();
 }
