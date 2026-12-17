@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="รีโมตแบด">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon.png">
+<title>รีโมตจองแบด</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--tx:#e2e8f0;--mut:#94a3b8;--ac:#818cf8;--ac2:#6366f1;--vi:#a78bfa;--ok:#34d399;--warn:#fbbf24;--err:#f87171}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,system-ui,"Noto Sans Thai","Sarabun",sans-serif;font-size:15px}
+header{position:sticky;top:0;z-index:5;background:rgba(15,23,42,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 0}
+h1{margin:0 0 8px;font-size:18px;display:flex;align-items:center;gap:8px}
+h1 small{font-size:12px;color:var(--mut);font-weight:400;margin-left:auto}
+.tabs{display:flex}
+.tabs button{flex:1;background:none;border:0;color:var(--mut);padding:10px 0 12px;font:inherit;font-weight:600;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--tx);border-color:var(--ac)}
+main{padding:14px 14px calc(90px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:6px}
+.big{font-size:21px;font-weight:700;margin:2px 0 4px}
+.mut{color:var(--mut);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;padding:12px 14px;font:inherit;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--ac2),var(--vi));flex:1;min-height:46px}
+.btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+.btn.red{background:#7f1d1d;color:#fecaca}
+.btn.green{background:#065f46;color:#d1fae5}
+.btn.sm{flex:0;padding:8px 12px;min-height:36px;font-size:13px;white-space:nowrap}
+.btn:disabled{opacity:.45}
+.pill{display:inline-block;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;background:var(--card2);border:1px solid var(--line);margin:2px 3px 2px 0}
+.pill.main{background:rgba(129,140,248,.18);border-color:var(--ac);color:#c7d2fe}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--mut)}
+.dot.ok{background:var(--ok)}.dot.run{background:var(--warn);animation:bl 1s infinite}.dot.off{background:var(--err)}
+@keyframes bl{50%{opacity:.3}}
+.warn{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.45);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+.grp{border-top:1px solid var(--line);padding:10px 0}
+.grp:first-of-type{border-top:0;padding-top:0}
+pre.rep{white-space:pre-wrap;margin:0;font:inherit;font-size:13.5px;line-height:1.55}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:10px;font:inherit;font-size:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{position:relative;border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;min-width:44px}
+.chip.on{border-color:var(--ac);background:rgba(129,140,248,.2)}
+.chip.skip{border-color:var(--err);background:rgba(248,113,113,.15);color:#fecaca}
+.chip i{position:absolute;top:-7px;right:-7px;background:var(--ac2);color:#fff;font-style:normal;font-size:11px;font-weight:700;border-radius:50%;width:18px;height:18px;line-height:18px;text-align:center}
+.day{min-width:62px;text-align:center;line-height:1.25}
+.day small{display:block;font-size:11px;color:var(--mut)}
+.acc{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;margin-bottom:6px;align-items:center}
+.acc input{padding:8px;font-size:14px}
+.x{background:none;border:0;color:var(--err);font-size:18px;padding:4px 6px}
+.log{font-size:12.5px;border-bottom:1px solid #1e293b;padding:6px 2px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.log .t{color:#64748b;margin-right:6px}
+.log.success{color:#6ee7b7}.log.warning{color:#fcd34d}.log.error{color:#fca5a5}
+.stat{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #1e293b;font-size:13.5px}
+.stat:last-child{border:0}
+.stat span:last-child{text-align:right}
+.save{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(15,23,42,.97);border-top:1px solid var(--line);display:none;gap:8px;z-index:6}
+.save.show{display:flex}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#334155;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tg{width:52px;height:30px;border-radius:999px;background:var(--line);position:relative;border:0;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.tg.on{background:var(--ac2)}.tg.on::after{left:25px}
+.hide{display:none!important}
+#login{max-width:380px;margin:60px auto;padding:0 18px}
+</style>
+</head>
+<body>
+
+<!-- ===================== ล็อกอิน ===================== -->
+<div id="login" class="hide">
+  <div class="card">
+    <div class="big">🏸 รีโมตจองแบด</div>
+    <div class="mut">ล็อกอินด้วยบัญชีเดียวกับเว็บจองแบด (Supabase)</div>
+    <label>อีเมล</label><input id="lEmail" type="email" autocomplete="username">
+    <label>รหัสผ่าน</label><input id="lPw" type="password" autocomplete="current-password">
+    <div class="row" style="margin-top:14px"><button class="btn" id="bLogin">เข้าสู่ระบบ</button></div>
+    <div class="mut" id="lErr" style="color:var(--err);margin-top:8px"></div>
+  </div>
+</div>
+
+<div id="app" class="hide">
+<header>
+  <h1>🏸 รีโมตจองแบด <small id="hdr"></small></h1>
+  <div class="tabs">
+    <button data-t="home" class="on">สถานะ</button>
+    <button data-t="log">บันทึก</button>
+    <button data-t="rep">ผลจอง</button>
+    <button data-t="set">ตั้งค่า</button>
+  </div>
+</header>
+<main>
+
+<!-- ===================== สถานะ ===================== -->
+<section id="home">
+  <div class="card">
+    <h2><span class="dot" id="dDot"></span> <span id="dName">มือถือเพื่อน</span></h2>
+    <div class="big" id="dTitle">กำลังโหลด…</div>
+    <div class="mut" id="dSub"></div>
+    <div id="dWarn" style="margin-top:8px"></div>
+    <div class="row hide" id="runBtns" style="margin-top:10px"><button class="btn red" id="bStop">หยุดการจอง</button></div>
+  </div>
+
+  <div class="card">
+    <h2>📅 วันนี้</h2>
+    <div class="big" id="tTitle">…</div>
+    <div class="mut" id="tSub"></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="bToday">…</button></div>
+  </div>
+
+  <div class="card">
+    <h2>🗓 งดวันไหนบ้าง <span class="mut" style="margin-left:auto;font-weight:400">แตะเพื่อสลับ</span></h2>
+    <div class="chips" id="days"></div>
+    <div class="mut" id="ctlBy" style="margin-top:10px"></div>
+    <div class="sw" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+      <div><b>จองอัตโนมัติทุกวัน</b><div class="mut">ปิด = มือถือเพื่อนไม่จองเลยจนกว่าจะเปิด</div></div>
+      <button class="tg" id="tEn"></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📲 สั่งมือถือเพื่อน</h2>
+    <div class="mut">คำสั่งถึงมือถือเพื่อนในไม่กี่วินาที (ถ้า push สะดุด มือถือจะเช็คเองทุก ~15 นาที) · คำสั่งค้างเกิน 30 นาทีจะถูกยกเลิก</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="bRun">⚡ จองเลยตอนนี้</button>
+      <button class="btn sec" id="bCheck">🔍 เช็คว่าใครว่าง</button>
+    </div>
+    <div id="pending" class="mut" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>📊 ผลจองล่าสุด <span class="mut" id="repAt" style="margin-left:auto;font-weight:400"></span></h2>
+    <pre class="rep" id="rep">ยังไม่มี</pre>
+  </div>
+
+  <div class="card">
+    <h2>👥 ใครยังว่างวันนี้ <span class="mut" id="chkAt" style="margin-left:auto;font-weight:400"></span></h2>
+    <div id="chk" class="mut">ยังไม่เคยเช็ค — กด "เช็คว่าใครว่าง" ด้านบน</div>
+  </div>
+
+  <div class="card">
+    <h2>📋 คิวที่จองทุกวัน</h2>
+    <div id="queue" class="mut">ยังไม่ได้รับค่าจากมือถือเพื่อน</div>
+  </div>
+  <div class="row"><button class="btn sec sm" id="bOut">ออกจากระบบ</button></div>
+</section>
+
+<!-- ===================== บันทึก ===================== -->
+<section id="log" class="hide">
+  <div class="row" style="margin-bottom:10px">
+    <span class="mut" id="logInfo">ใหม่สุดอยู่บน · อัปเดตเองทุก 3 วิ</span>
+    <button class="btn sec sm" id="bMore" style="margin-left:auto">โหลดเก่ากว่านี้</button>
+  </div>
+  <div class="card" id="logs" style="padding:8px 12px"></div>
+</section>
+
+<!-- ===================== ผลจอง ===================== -->
+<section id="rep2" class="hide"><div id="reports"></div></section>
+
+<!-- ===================== ตั้งค่า ===================== -->
+<section id="set" class="hide">
+  <div class="warn">แก้แล้วกด "บันทึก" → ส่งให้มือถือเพื่อนทันที (และเช็คซ้ำก่อนจองทุกครั้ง)<br>ถ้าเพื่อนแก้ในเครื่องทีหลัง ค่าของเพื่อนจะทับ (ใครแก้ทีหลังชนะ)</div>
+  <div id="noCfg" class="card mut hide">ยังไม่ได้รับค่าตั้งจากมือถือเพื่อน — ให้เพื่อนเปิดแอปครั้งหนึ่ง</div>
+  <div id="cfgBox">
+  <div class="card">
+    <h2>⏰ เวลา</h2>
+    <div class="grid2">
+      <div><label>ล็อกอินล่วงหน้า</label><input type="time" id="fLogin"></div>
+      <div><label>เริ่มยิงจอง (เวลาเว็บ)</label><input type="time" id="fFire"></div>
+    </div>
+    <label>ยิงซ้ำต่อเนื่องนาน (นาที)</label><input type="number" id="fWin" min="1" max="20" inputmode="numeric">
+  </div>
+  <div class="card">
+    <h2>👥 กลุ่ม (แต่ละกลุ่ม = 1 คอร์ท 1 ชั่วโมง)</h2>
+    <div id="gEdit"></div>
+    <button class="btn sec" id="bAddG" style="width:100%;margin-top:6px">+ เพิ่มกลุ่ม</button>
+  </div>
+  <div class="card">
+    <h2>🔑 บัญชี Smart SHC</h2>
+    <div class="mut" style="margin-bottom:8px">รหัสผ่านเก็บอยู่ในมือถือเพื่อน ช่องรหัสว่าง = ใช้รหัสเดิม · ใส่รหัสเฉพาะบัญชีใหม่หรือเปลี่ยนรหัส (ส่งให้มือถือครั้งเดียวแล้วลบจากเว็บ)</div>
+    <div id="aEdit"></div>
+    <button class="btn sec" id="bAddA" style="width:100%;margin-top:6px">+ เพิ่มบัญชี</button>
+  </div>
+  </div>
+</section>
+</main>
+</div>
+
+<div class="save" id="saveBar">
+  <button class="btn sec" id="bCancel">ยกเลิก</button>
+  <button class="btn" id="bSave">บันทึก → ส่งให้มือถือเพื่อน</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL="https://tzbnbjcqzdozgmuopthn.supabase.co";
+const SUPABASE_KEY="sb_publishable_7gY8CI4TbmMWMarGK9iUQw_nUNkTY03";
+const DEVICE="friend-phone";
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+
+const $=id=>document.getElementById(id);
+const SLOTS=["16:00-17:00","17:00-18:00","18:00-19:00","19:00-20:00","20:00-21:00","21:00-22:00","22:00-23:00"];
+const COURTS=[["2","ยิม1"],["3","ยิม1"],["5","ยิม1"],["6","ยิม1"],["4","ยิม1 ทีม"],["สำรอง A","ยิม1"],["สำรอง B","ยิม1"],["7","ยิม2"],["8","ยิม2"],["9","ยิม2"],["10","ยิม2"],["1","ยิม1 จนท."]];
+const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"];
+let dev=null, ctl=null, cmds=[], tab="home", draft=null, dirty=false, pw={}, lastLogId=0, oldestLogId=null, logRows=[];
+
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),2600)}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function bkk(d){return new Date(new Date(d).toLocaleString("en-US",{timeZone:"Asia/Bangkok"}))}
+function ymd(d){const x=bkk(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
+function fmt(ms){if(!ms)return"-";return new Date(ms).toLocaleString("th-TH",{timeZone:"Asia/Bangkok",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
+function ago(ms){const m=Math.round((Date.now()-ms)/60000);if(m<1)return"เมื่อกี้";if(m<60)return m+" นาทีที่แล้ว";const h=Math.round(m/60);return h<48?h+" ชม.ที่แล้ว":Math.round(h/24)+" วันที่แล้ว"}
+function today(){return ymd(Date.now())}
+function nameOf(sid,cfg){const a=((cfg||ctl?.config)?.accounts||[]).find(a=>a.sid===sid);return a?a.name:sid}
+
+// ---------------- ล็อกอิน ----------------
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  $("login").classList.toggle("hide",!!session); $("app").classList.toggle("hide",!session);
+  if(session){refresh();}
+}
+$("bLogin").onclick=async()=>{
+  $("lErr").textContent="";
+  const {error}=await sb.auth.signInWithPassword({email:$("lEmail").value.trim(),password:$("lPw").value});
+  if(error) return $("lErr").textContent="เข้าไม่ได้: "+error.message;
+  boot();
+};
+$("bOut").onclick=async()=>{await sb.auth.signOut();location.reload()};
+
+// ---------------- โหลดข้อมูล ----------------
+async function refresh(){
+  const [d,c,m]=await Promise.all([
+    sb.from("phone_devices").select("id,name,last_seen,info").eq("id",DEVICE).maybeSingle(),
+    sb.from("phone_control").select("*").eq("device_id",DEVICE).maybeSingle(),
+    sb.from("phone_commands").select("id,cmd,created_at,picked_at").eq("device_id",DEVICE).order("id",{ascending:false}).limit(5)
+  ]);
+  if(d.error){ if(/JWT|auth/i.test(d.error.message)) return boot(); toast("โหลดไม่ได้: "+d.error.message); return }
+  dev=d.data; ctl=c.data; cmds=m.data||[];
+  render();
+}
+
+function render(){
+  $("hdr").textContent=new Date().toLocaleTimeString("th-TH",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit"});
+  if(!dev){$("dTitle").textContent="ยังไม่พบมือถือเพื่อน";$("dSub").textContent="รัน SQL ใน Supabase แล้วหรือยัง?";return}
+  const i=dev.info||{}, seen=dev.last_seen?new Date(dev.last_seen).getTime():0, age=(Date.now()-seen)/60000;
+  $("dName").textContent=dev.name;
+  $("dDot").className="dot "+(i.running?"run":age<25?"ok":"off");
+  $("dTitle").textContent=!seen?"ยังไม่เคยติดต่อมา":i.running?"กำลังจองอยู่…":age<25?"ออนไลน์ ✓":"ไม่ได้ติดต่อมา "+ago(seen);
+  $("dSub").innerHTML=seen?`ติดต่อล่าสุด ${ago(seen)} · แบต ${i.battery??"?"}%${i.charging?" ⚡":""}${i.model?" · "+esc(i.model):""}<br>จองรอบถัดไป: <b>${fmt(i.nextAlarm)}</b>`:"ให้เพื่อนเปิดแอปครั้งหนึ่ง (ต่อเน็ต)";
+  let w="";
+  if(seen&&age>=40) w+=`<div class="warn">⚠️ มือถือเพื่อนเงียบไป ${ago(seen)} — อาจปิดเครื่อง/ไม่มีเน็ต/โดนบังคับหยุดแอป ลองทักเพื่อนให้เปิดแอป</div>`;
+  if(i.exactOk===false) w+=`<div class="warn">⚠️ ยังไม่อนุญาต "การปลุกและการเตือน" ในมือถือเพื่อน</div>`;
+  if(i.batteryOk===false) w+=`<div class="warn">⚠️ แบตเตอรี่ของแอปยังไม่ได้ตั้ง "ไม่จำกัด" — Samsung อาจปิดแอปตอนจอง</div>`;
+  if(i.notifOk===false) w+=`<div class="warn">⚠️ มือถือเพื่อนปิดการแจ้งเตือนของแอป</div>`;
+  if(seen&&i.battery!=null&&i.battery<15&&!i.charging) w+=`<div class="warn">🔋 แบตมือถือเพื่อนเหลือ ${i.battery}%</div>`;
+  $("dWarn").innerHTML=w;
+  $("runBtns").classList.toggle("hide",!i.running);
+
+  // วันนี้
+  const t=today(), skips=ctl?.skip_dates||[], en=ctl?ctl.enabled:true, skipped=skips.includes(t), done=i.lastRunDate===t;
+  const nowH=bkk(Date.now()).getHours()*60+bkk(Date.now()).getMinutes();
+  if(!en){$("tTitle").textContent="⏸ ปิดจองอัตโนมัติอยู่";$("tSub").textContent="เปิดได้ที่สวิตช์ด้านล่าง"}
+  else if(done){$("tTitle").textContent="✅ วันนี้จองไปแล้ว";$("tSub").textContent="ดูผลด้านล่าง"}
+  else if(skipped){$("tTitle").innerHTML='<span style="color:var(--err)">🚫 วันนี้งดจอง</span>';$("tSub").textContent="กดปุ่มด้านล่างถ้าอยากไปเล่น"}
+  else if(nowH>14*60+53){$("tTitle").textContent="วันนี้เลยเวลาจองแล้ว";$("tSub").textContent=""}
+  else{$("tTitle").innerHTML='<span style="color:var(--ok)">🏸 วันนี้จอง</span>';$("tSub").textContent="มือถือเพื่อนจะเริ่ม "+(ctl?.config?.loginTime||"14:30")+" · ยิง "+(ctl?.config?.fireTime||"14:43")}
+  const b=$("bToday"); b.classList.toggle("hide",!en||done||nowH>14*60+53);
+  b.textContent=skipped?"✅ ยกเลิกงด — วันนี้ไปเล่น":"🚫 งดจองวันนี้"; b.className="btn "+(skipped?"green":"red");
+
+  // ปฏิทิน 14 วัน
+  let h=""; for(let k=0;k<14;k++){const d=Date.now()+k*864e5,y=ymd(d),x=bkk(d);
+    h+=`<button class="chip day ${skips.includes(y)?'skip':''}" data-d="${y}">${k?DOW[x.getDay()]:"วันนี้"}<small>${x.getDate()}/${x.getMonth()+1}${skips.includes(y)?" งด":""}</small></button>`}
+  $("days").innerHTML=h;
+  $("ctlBy").textContent=ctl?`แก้ล่าสุดโดย ${ctl.updated_by==="phone"?"มือถือเพื่อน":ctl.updated_by} · ${fmt(new Date(ctl.updated_at).getTime())}`:"";
+  $("tEn").classList.toggle("on",en);
+
+  // คำสั่งค้าง
+  const pend=cmds.filter(c=>!c.picked_at&&Date.now()-new Date(c.created_at)<30*60000);
+  const N={run_now:"จองเลยตอนนี้",check:"เช็คว่าใครว่าง",stop:"หยุดการจอง"};
+  $("pending").innerHTML=pend.map(c=>`⏳ รอมือถือรับคำสั่ง "${N[c.cmd]}" (สั่งเมื่อ ${ago(new Date(c.created_at).getTime())})`).join("<br>")
+    +(cmds[0]?.picked_at&&!pend.length?`✓ มือถือรับคำสั่งล่าสุด "${N[cmds[0].cmd]}" แล้ว ${ago(new Date(cmds[0].picked_at).getTime())}`:"");
+
+  $("rep").textContent=i.lastReport||"ยังไม่มี"; $("repAt").textContent=i.lastReportAt?fmt(i.lastReportAt):"";
+  if(i.checking) $("chk").textContent="กำลังเช็คอยู่… (10-30 วิ)";
+  else if(i.check){const ck=i.check, acc=ctl?.config?.accounts||[];
+    const rows=acc.filter(a=>ck[a.sid]).map(a=>{const r=ck[a.sid];
+      const s=r.status==="free"?'<span style="color:var(--ok)">ว่าง</span>':r.status==="booked"?'<span style="color:var(--warn)">จองแล้ว · '+esc(r.info)+'</span>':'<span style="color:var(--err)">'+esc(r.info)+'</span>';
+      return `<div class="stat"><span>${esc(a.name)}</span>${s}</div>`}).join("");
+    $("chk").innerHTML=rows||"ยังไม่มีข้อมูล"; $("chkAt").textContent=ck._at||""}
+  const c=ctl?.config;
+  $("queue").innerHTML=c?c.groups.map(g=>`<div class="grp" style="${g.enabled===false?'opacity:.45':''}"><b>${esc(g.name)}</b> <span class="mut">· ${g.people} คน${g.enabled===false?' · ปิดอยู่':''}</span>
+    <div style="margin-top:6px">${g.slots.map((s,i)=>`<span class="pill ${i?'':'main'}">${i?'สำรอง '+i+': ':'หลัก: '}${s}</span>`).join("")}</div>
+    <div class="mut" style="margin-top:4px">คอร์ท ${g.courts.join(" → ")} · ${g.sids.map(s=>esc(nameOf(s))).join(", ")}</div></div>`).join("")
+    +`<div class="mut" style="margin-top:8px">ล็อกอิน ${c.loginTime} · ยิง ${c.fireTime} (เวลาเว็บ) · ยิงซ้ำ ${Math.round(c.windowSec/60)} นาที</div>`:"ยังไม่ได้รับค่าจากมือถือเพื่อน";
+  if(!dirty) fillSettings();
+}
+
+// ---------------- สั่งงาน ----------------
+async function setControl(patch,msg){
+  const {data,error}=await sb.from("phone_control").update(patch).eq("device_id",DEVICE).select().maybeSingle();
+  if(error) return toast("ไม่สำเร็จ: "+error.message);
+  if(!data) return toast("ยังไม่มีข้อมูลเครื่อง — ให้เพื่อนเปิดแอปก่อน");
+  ctl=data; render(); toast(msg+" · ส่งให้มือถือเพื่อนแล้ว");
+}
+function toggleSkip(d){const s=new Set(ctl?.skip_dates||[]); const on=!s.has(d); on?s.add(d):s.delete(d);
+  const keep=[...s].filter(x=>x>=today()).sort(); return {keep,on}}
+$("bToday").onclick=()=>{const {keep,on}=toggleSkip(today()); setControl({skip_dates:keep},on?"งดวันนี้แล้ว":"ยกเลิกงดแล้ว วันนี้จอง")};
+$("days").onclick=e=>{const b=e.target.closest("[data-d]"); if(!b)return; const {keep,on}=toggleSkip(b.dataset.d);
+  setControl({skip_dates:keep},(on?"งด ":"ยกเลิกงด ")+b.dataset.d.slice(8)+"/"+b.dataset.d.slice(5,7))};
+$("tEn").onclick=()=>{const en=!(ctl?ctl.enabled:true); const cfg=ctl?.config?{...ctl.config,enabled:en}:null;
+  if(!en&&!confirm("ปิดจองอัตโนมัติ? มือถือเพื่อนจะไม่จองเลยจนกว่าจะเปิด")) return;
+  setControl(cfg?{enabled:en,config:cfg}:{enabled:en},en?"เปิดจองอัตโนมัติแล้ว":"ปิดจองอัตโนมัติแล้ว")};
+async function command(cmd,msg){
+  const {error}=await sb.from("phone_commands").insert({device_id:DEVICE,cmd,created_by:(await sb.auth.getUser()).data.user?.email||"web"});
+  if(error) return toast("สั่งไม่สำเร็จ: "+error.message);
+  toast(msg); refresh();
+}
+$("bRun").onclick=()=>{if(confirm("สั่งมือถือเพื่อนยิงจองทันทีตามคิวทั้งหมด?\n(บัญชีที่จองแล้ววันนี้จะถูกข้ามเอง)")) command("run_now","ส่งคำสั่งจองแล้ว รอมือถือรับ")};
+$("bCheck").onclick=()=>command("check","ส่งคำสั่งเช็คแล้ว รอมือถือรับ");
+$("bStop").onclick=()=>{if(confirm("สั่งหยุดการจอง?")) command("stop","ส่งคำสั่งหยุดแล้ว")};
+
+// ---------------- บันทึก (log) ----------------
+async function loadLogs(older){
+  let q=sb.from("phone_logs").select("id,ts,level,message").eq("device_id",DEVICE).order("id",{ascending:false}).limit(older?300:200);
+  if(older&&oldestLogId) q=q.lt("id",oldestLogId); else if(lastLogId) q=q.gt("id",lastLogId);
+  const {data,error}=await q; if(error||!data) return;
+  if(!data.length&&!older) return drawLogs();
+  if(older) logRows=logRows.concat(data); else logRows=data.concat(logRows);
+  logRows=logRows.slice(0,3000);
+  lastLogId=Math.max(lastLogId,...logRows.map(r=>r.id)); oldestLogId=Math.min(...logRows.map(r=>r.id));
+  drawLogs();
+}
+function drawLogs(){
+  $("logs").innerHTML=logRows.map(r=>`<div class="log ${esc(r.level)}"><span class="t">${new Date(r.ts).toLocaleString("th-TH",{timeZone:"Asia/Bangkok",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})}</span>${esc(r.message).replace(/\\n/g,"\n")}</div>`).join("")||'<div class="mut" style="padding:10px">ยังไม่มีบันทึก</div>';
+}
+$("bMore").onclick=()=>loadLogs(true);
+
+async function loadReports(){
+  const {data}=await sb.from("phone_reports").select("*").eq("device_id",DEVICE).order("id",{ascending:false}).limit(30);
+  $("reports").innerHTML=(data||[]).map(r=>`<div class="card"><h2>${esc(r.run_date)} <span class="mut" style="margin-left:auto;font-weight:400">${fmt(new Date(r.created_at).getTime())}</span></h2><pre class="rep">${esc(r.report||r.summary)}</pre></div>`).join("")||'<div class="card mut">ยังไม่มีผลจอง</div>';
+}
+
+// ---------------- ตั้งค่า (แก้คิว) ----------------
+function markDirty(){dirty=true;$("saveBar").classList.add("show")}
+function fillSettings(){
+  const has=!!ctl?.config; $("noCfg").classList.toggle("hide",has); $("cfgBox").classList.toggle("hide",!has); if(!has) return;
+  draft=JSON.parse(JSON.stringify(ctl.config)); pw={};
+  $("fLogin").value=draft.loginTime; $("fFire").value=draft.fireTime; $("fWin").value=Math.round(draft.windowSec/60);
+  drawGroups(); drawAccounts();
+}
+function chipList(all,sel,label){return all.map(v=>{const k=Array.isArray(v)?v[0]:v;const i=sel.indexOf(k);
+  return `<button class="chip ${i>=0?'on':''}" data-v="${esc(k)}">${label(v)}${i>=0?`<i>${i+1}</i>`:''}</button>`}).join("")}
+function drawGroups(){
+  $("gEdit").innerHTML=draft.groups.map((g,gi)=>`<div class="grp" data-g="${gi}">
+    <div class="row"><input data-f="name" value="${esc(g.name)}" style="flex:1"><button class="tg ${g.enabled!==false?'on':''}" data-f="en"></button><button class="x" data-f="del">✕</button></div>
+    <label>ต้องการกี่คน (คอร์ทละ 4 คน)</label>
+    <div class="chips" data-f="people">${[1,2,3,4].map(n=>`<button class="chip ${g.people==n?'on':''}" data-v="${n}">${n} คน</button>`).join("")}</div>
+    <label>เวลา — แตะเรียงลำดับ: 1 = เวลาหลัก, 2,3… = สำรอง</label>
+    <div class="chips" data-f="slots">${chipList(SLOTS,g.slots,v=>v.slice(0,5))}</div>
+    <label>คอร์ท — แตะเรียงลำดับที่อยากได้</label>
+    <div class="chips" data-f="courts">${chipList(COURTS,g.courts,v=>`${v[0]} <span class="mut" style="font-size:10px">${v[1]}</span>`)}</div>
+    <label>บัญชีที่ใช้ (เรียงตามที่แตะ · เกินจำนวนคน = ตัวสำรอง)</label>
+    <div class="chips" data-f="sids">${chipList(draft.accounts.map(a=>[a.sid,a.name]),g.sids,v=>esc(v[1]))}</div></div>`).join("");
+}
+$("gEdit").addEventListener("click",e=>{
+  const gEl=e.target.closest("[data-g]"); if(!gEl) return; const g=draft.groups[+gEl.dataset.g];
+  const btn=e.target.closest("button"); if(!btn) return; const f=btn.dataset.f||btn.parentElement.dataset.f;
+  if(f==="del"){if(confirm("ลบกลุ่ม "+g.name+" ?")){draft.groups.splice(+gEl.dataset.g,1);drawGroups();markDirty()}return}
+  if(f==="en"){g.enabled=g.enabled===false;drawGroups();markDirty();return}
+  const v=btn.dataset.v; if(v==null) return;
+  if(f==="people") g.people=+v; else if(["slots","courts","sids"].includes(f)){const a=g[f],i=a.indexOf(v); i>=0?a.splice(i,1):a.push(v)}
+  drawGroups(); markDirty();
+});
+$("gEdit").addEventListener("input",e=>{const gEl=e.target.closest("[data-g]");if(gEl&&e.target.dataset.f==="name"){draft.groups[+gEl.dataset.g].name=e.target.value;markDirty()}});
+$("bAddG").onclick=()=>{draft.groups.push({name:"กลุ่ม "+(draft.groups.length+1),people:4,enabled:true,sids:[],slots:["19:00-20:00"],courts:["3","2"]});drawGroups();markDirty()};
+function drawAccounts(){
+  $("aEdit").innerHTML=draft.accounts.map((a,i)=>`<div class="acc" data-a="${i}">
+    <input data-f="name" value="${esc(a.name)}" placeholder="ชื่อ"><input data-f="sid" value="${esc(a.sid)}" placeholder="B68xxxxx" autocapitalize="characters">
+    <input data-f="pw" type="password" value="${esc(pw[a.sid]||"")}" placeholder="${a._new?'รหัสผ่าน':'•••• (เดิม)'}"><button class="x" data-f="del">✕</button></div>`).join("");
+}
+$("aEdit").addEventListener("input",e=>{const r=e.target.closest("[data-a]");if(!r)return;const a=draft.accounts[+r.dataset.a],f=e.target.dataset.f;
+  if(f==="sid"){const old=a.sid,nv=e.target.value.trim().toUpperCase();draft.groups.forEach(g=>g.sids=g.sids.map(s=>s===old?nv:s));if(pw[old]){pw[nv]=pw[old];delete pw[old]}a.sid=nv;a._new=true}
+  else if(f==="pw"){pw[a.sid]=e.target.value} else a[f]=e.target.value; markDirty()});
+$("aEdit").addEventListener("change",e=>{if(e.target.dataset.f==="name")drawGroups()});
+$("aEdit").addEventListener("click",e=>{if(e.target.dataset.f!=="del")return;const i=+e.target.closest("[data-a]").dataset.a,a=draft.accounts[i];
+  if(!confirm("ลบบัญชี "+a.name+" ?"))return; draft.accounts.splice(i,1); draft.groups.forEach(g=>g.sids=g.sids.filter(s=>s!==a.sid)); drawAccounts(); drawGroups(); markDirty()});
+$("bAddA").onclick=()=>{draft.accounts.push({name:"",sid:"",_new:true});drawAccounts();markDirty()};
+["fLogin","fFire","fWin"].forEach(id=>$(id).addEventListener("input",markDirty));
+$("bCancel").onclick=()=>{dirty=false;$("saveBar").classList.remove("show");fillSettings()};
+$("bSave").onclick=async()=>{
+  const d=draft; d.loginTime=$("fLogin").value||"14:30"; d.fireTime=($("fFire").value||"14:43").slice(0,5);
+  d.windowSec=Math.max(1,Math.min(20,+$("fWin").value||9))*60;
+  for(const a of d.accounts){ if(!a.sid) return toast("มีบัญชีที่ยังไม่ใส่รหัสนักศึกษา"); if(!a.name) a.name=a.sid; if(a._new&&!pw[a.sid]) return toast("ใส่รหัสผ่านของบัญชีใหม่ "+a.sid); }
+  const ids=d.accounts.map(a=>a.sid); if(new Set(ids).size!==ids.length) return toast("มีรหัสนักศึกษาซ้ำกัน");
+  for(const g of d.groups){ if(!g.slots.length||!g.courts.length) return toast(g.name+": เลือกเวลาและคอร์ทอย่างน้อยอย่างละ 1");
+    if(g.sids.length<g.people) return toast(g.name+": เลือกบัญชีให้ครบ "+g.people+" คน"); }
+  const used={}; for(const g of d.groups) if(g.enabled!==false) for(const s of g.sids){ if(used[s]) return toast(nameOf(s,d)+" อยู่ 2 กลุ่ม (จองได้วันละรอบเดียว)"); used[s]=1 }
+  const cfg=JSON.parse(JSON.stringify(d)); cfg.accounts.forEach(a=>{delete a._new;delete a.pw;delete a.hasPw});
+  const pwu={}; for(const [k,v] of Object.entries(pw)) if(v) pwu[k]=v;
+  const patch={config:cfg}; if(Object.keys(pwu).length) patch.pw_updates={...(ctl.pw_updates||{}),...pwu};
+  dirty=false; $("saveBar").classList.remove("show");
+  await setControl(patch,"บันทึกแล้ว");
+};
+
+// ---------------- แท็บ + อัปเดตอัตโนมัติ ----------------
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+  tab=b.dataset.t; document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  $("home").classList.toggle("hide",tab!=="home"); $("log").classList.toggle("hide",tab!=="log");
+  $("rep2").classList.toggle("hide",tab!=="rep"); $("set").classList.toggle("hide",tab!=="set");
+  $("saveBar").classList.toggle("show",tab==="set"&&dirty);
+  if(tab==="log") loadLogs(); if(tab==="rep") loadReports(); window.scrollTo(0,0);
+});
+setInterval(()=>{ if(document.hidden||$("app").classList.contains("hide")) return;
+  if(tab==="log") loadLogs(); else if(tab!=="set"||!dirty) refresh(); },3000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("app").classList.contains("hide")) refresh()});
+boot();
+</script>
+</body>
+</html>
