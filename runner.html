@@ -82,6 +82,7 @@ input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--t
 .badge.ok{background:rgba(52,211,153,.18);color:#6ee7b7}.badge.off{background:rgba(148,163,184,.18);color:var(--mut)}.badge.bad{background:rgba(248,113,113,.18);color:#fca5a5}
 .acc2{display:grid;grid-template-columns:1.1fr 1fr 1.1fr auto;gap:6px;margin-bottom:6px;align-items:center}
 .acc2 input{padding:8px;font-size:14px}
+.log.alert{color:var(--err);font-weight:700}
 </style>
 </head>
 <body>
@@ -215,6 +216,17 @@ input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--t
   </div>
 
   <div class="card">
+    <h2>✈️ Telegram</h2>
+    <div class="mut">แจ้งผลจอง/ปัญหา และสั่งงานผ่านแชท Telegram (ต้องติดตั้งบอทใน Supabase ก่อน)</div>
+    <div id="tgInfo" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="bTgOwner">เชื่อมเป็นเจ้าของ</button>
+      <button class="btn sec" id="bTgViewer">เพิ่มเพื่อน (ดูอย่างเดียว)</button>
+    </div>
+    <div id="tgCode"></div>
+  </div>
+
+  <div class="card">
     <h2>📱 เครื่องรัน</h2>
     <div class="mut">เครื่องที่ "ใช้งาน" จองได้ทีละเครื่องเดียว (กันจองชนกัน)</div>
     <div id="devs" style="margin-top:8px"></div>
@@ -305,7 +317,7 @@ function render(){
   else{
     $("dTitle").textContent=I.running?"กำลังจองอยู่…":I.checking?"กำลังเช็คบัญชี…":fresh?"ออนไลน์ ✓":"ไม่ได้ติดต่อมาสักพัก";
     $("dSub").innerHTML=`ติดต่อล่าสุด ${seen?ago(seen):"-"}${I.battery!=null?` · แบต ${I.battery}%${I.charging?" ⚡":""}`:""}${I.model?` · ${esc(I.model)}`:""}<br>ปลุกจองครั้งถัดไป: <b>${I.nextAlarm?fmt(I.nextAlarm):"-"}</b>${I.fcmToken?" · รับคำสั่งทันที ✓":""}`;
-    let w=""; if(I.exactOk===false)w+="⚠️ ยังไม่อนุญาตตั้งปลุก · "; if(I.batteryOk===false)w+="⚠️ แบตยังไม่ตั้ง ไม่จำกัด · "; if(I.notifOk===false)w+="⚠️ ปิดแจ้งเตือน · ";
+    let w=""; if(I.exactOk===false)w+="⚠️ ยังไม่อนุญาตตั้งปลุก · "; if(I.batteryOk===false)w+="⚠️ แบตยังไม่ตั้ง ไม่จำกัด · "; 
     if(!fresh&&seen) w+="⚠️ เครื่องอาจปิดอยู่/ไม่มีเน็ต · ";
     $("dWarn").innerHTML=w?`<div class="warn">${esc(w.replace(/ · $/,""))} <span class="mut">(ให้เพื่อนเปิดแอปแล้วกด "แก้")</span></div>`:"";
   }
@@ -529,6 +541,31 @@ $("devs").addEventListener("click",async e=>{const b=e.target.closest("button");
   else if(b.dataset.ren){ const n=prompt("ชื่อใหม่ของเครื่อง"); if(!n)return; p={p_device:b.dataset.ren,p_name:n} }
   const {error}=await sb.rpc("bb_set_device",p); if(error) return toast(error.message); await refresh(); drawDevs(); toast("เรียบร้อย")});
 
+// ---------------- Telegram ----------------
+async function loadTg(){
+  const {data,error}=await sb.from("bb_tg").select("owner_chat,owner_name,viewers,bot_username").eq("id",1).maybeSingle();
+  if(error){$("tgInfo").innerHTML=`<div class="mut">ยังไม่ได้ติดตั้งส่วน Telegram</div>`;return}
+  const t=data||{}, bot=t.bot_username?"@"+t.bot_username:"(ยังไม่ได้ตั้งบอท)";
+  $("tgInfo").innerHTML=`<div class="stat"><span>บอท</span><span>${esc(bot)}</span></div>
+    <div class="stat"><span>เจ้าของ</span><span>${t.owner_chat?"✅ "+esc(t.owner_name||t.owner_chat)+' <button class="btn sec sm" data-unl="owner">ยกเลิก</button>':"ยังไม่เชื่อม"}</span></div>`+
+    (t.viewers||[]).map(v=>`<div class="stat"><span>👀 ${esc(v.name||v.chat)}</span><span><button class="btn sec sm" data-unl="${esc(v.chat)}">ลบ</button></span></div>`).join("");
+  window.__bot=t.bot_username||"";
+}
+async function tgCode(role){
+  const {data,error}=await sb.rpc("bb_tg_make_code",{p_role:role}); if(error) return toast(error.message);
+  const bot=window.__bot?"@"+window.__bot:"บอทของคุณ";
+  $("tgCode").innerHTML=`<div class="card" style="margin:10px 0 0;text-align:center;background:var(--bg)">
+    <div class="mut">${role==="viewer"?"ให้เพื่อน":"คุณ"}เปิดแชท ${esc(bot)} แล้วส่ง (ใช้ได้ 10 นาที)</div>
+    <div style="font:700 24px ui-monospace,monospace;margin:8px 0;user-select:all">/link ${esc(data)}</div>
+    ${window.__bot?`<a class="btn sm" href="https://t.me/${esc(window.__bot)}?text=${encodeURIComponent("/link "+data)}" target="_blank">เปิด Telegram</a>`:""}</div>`;
+  let n=0; const iv=setInterval(async()=>{ if(++n>60) return clearInterval(iv); const before=$("tgInfo").textContent; await loadTg(); if($("tgInfo").textContent!==before){clearInterval(iv);$("tgCode").innerHTML="";toast("เชื่อม Telegram แล้ว ✓")} },5000);
+}
+$("bTgOwner").onclick=()=>tgCode("owner");
+$("bTgViewer").onclick=()=>tgCode("viewer");
+$("tgInfo").addEventListener("click",async e=>{const u=e.target.dataset&&e.target.dataset.unl;if(!u)return;
+  if(!confirm("ยกเลิกการเชื่อม Telegram นี้?"))return;
+  const {error}=await sb.rpc("bb_tg_unlink",{p_chat:u==="owner"?null:+u}); if(error) return toast(error.message); loadTg()});
+
 // ---------------- คีย์ ----------------
 async function loadKeys(){
   const {data,error}=await sb.from("app_keys").select("hint,note,created_at,used_at,used_model,key_hash").order("created_at",{ascending:false}).limit(50);
@@ -558,7 +595,7 @@ document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
   $("rep2").classList.toggle("hide",tab!=="rep"); $("set").classList.toggle("hide",tab!=="set");
   $("saveBar").classList.toggle("show",tab==="set"&&dirty);
   if(tab==="log") loadLogs(); if(tab==="rep") loadReports();
-  if(tab==="set"){ if(!dirty) fillSettings(); if(!aDirty) drawAccounts(true); drawDevs(); loadKeys(); }
+  if(tab==="set"){ if(!dirty) fillSettings(); if(!aDirty) drawAccounts(true); drawDevs(); loadKeys(); loadTg(); }
   window.scrollTo(0,0);
 });
 setInterval(()=>{ if(document.hidden||$("app").classList.contains("hide")) return;
